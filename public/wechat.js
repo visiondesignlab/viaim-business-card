@@ -13,3 +13,13 @@ export function isWeChatTarget(bytes) {
     return false;
   }
 }
+
+export function wechatBytes(value) {
+  if (typeof value !== 'string' || !/^[\w-]{8,342}$/.test(value)) return null;
+  const base64 = value.replaceAll('-', '+').replaceAll('_', '/');
+  if (base64.length % 4 === 1) return null;
+  const decoded = atob(base64);
+  if (btoa(decoded).replace(/=+$/, '') !== base64) return null;
+  const bytes = Uint8Array.from(decoded, char => char.charCodeAt(0));
+  return isWeChatTarget(bytes) ? bytes : null;
+}

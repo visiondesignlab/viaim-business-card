@@ -2,6 +2,12 @@
 
 在企业飞书中授权登录后，工作台自动读取本人通讯录中已获授权的姓名、职位、企业邮箱、手机号和办公地区。员工可维护自己的名片，下载 @2×、@3×、@4× PNG，并创建有有效期的公开或加密链接。
 
+## GitHub Pages 网页版
+
+打开 [在线名片编辑器](https://visiondesignlab.github.io/viaim-business-card/)，填写姓名和可选邮箱，再编辑职位、电话、办公地址和二维码。浏览器在本机绘制预览和 PNG，并在当前浏览器保存资料。飞书登录和可撤销的分享链接由下文的 Node.js 服务提供。
+
+推送到 `main` 后，GitHub Actions 运行 `npm ci` 和 `npm run build:pages`，发布 `dist/pages/`。
+
 ## 本地演示
 
 需要 Node.js 22.13+。

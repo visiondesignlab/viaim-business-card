@@ -1,7 +1,7 @@
 import { pinyin } from 'pinyin-pro';
 import { cardUrl } from '../public/qr.js';
 import { formatPhone, getCountryCallingCode, isSupportedCountry, parsePhone, phoneDigits } from '../public/phones.js';
-import { wechatBytes } from './card.js';
+import { wechatBytes } from '../public/wechat.js';
 
 export const defaults = Object.freeze({
   chineseTitle: '', englishName: '', manualTitle: null, phones: null, offices: null, qr: null

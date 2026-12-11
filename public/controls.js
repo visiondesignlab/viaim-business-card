@@ -20,7 +20,7 @@ function controlButton(symbol, label, action) {
   return button;
 }
 
-export function phoneControls(list, add, note, fields, effective, change) {
+export function phoneControls(list, add, note, fields, effective, change, manualProfile = false) {
   let automatic = fields.phones === null;
   let rows = structuredClone(effective.phones);
   const valid = phone => /^\+[1-9]\d{0,3}$/.test(phone.dial) && phone.number.length >= 5 &&
@@ -134,7 +134,7 @@ export function phoneControls(list, add, note, fields, effective, change) {
         render();
       }
       note.hidden = Boolean(data.profile.phone || rows.length);
-      note.textContent = '飞书暂无可读取的手机号，可手动添加。';
+      note.textContent = manualProfile ? '请添加联系电话。' : '飞书暂无可读取的手机号，可手动添加。';
     },
     restore(values, data) {
       automatic = values === null;
@@ -204,7 +204,7 @@ export function officeControls(list, picker, add, auto, note, initial, change) {
     const city = data.profile.city;
     const automaticallySelected = directory.get(data.effective.defaultOffices[0]);
     note.textContent = automatic
-      ? [city ? '飞书工作城市 ' + city : '飞书暂无工作城市', '默认地址 ' + automaticallySelected?.label].join(' · ')
+      ? [initial.browserOnly ? '' : (city ? '飞书工作城市 ' + city : '飞书暂无工作城市'), '默认地址 ' + automaticallySelected?.label].filter(Boolean).join(' · ')
       : '地址按上方顺序显示在名片上。';
   }
 

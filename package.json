@@ -8,7 +8,8 @@
   "scripts": {
     "demo": "node --env-file-if-exists=.env server/index.js --demo",
     "start": "node --env-file-if-exists=.env server/index.js",
-    "build": "esbuild public/app.js --bundle --format=esm --outfile=public/generated/app.js --minify --define:process.env.NODE_ENV=\\\"production\\\"",
+    "build": "esbuild public/main.js --bundle --format=esm --outfile=public/generated/app.js --minify --define:process.env.NODE_ENV=\\\"production\\\"",
+    "build:pages": "node scripts/build-pages.js",
     "predemo": "npm run build",
     "prestart": "npm run build",
     "feishu:local": "node --env-file-if-exists=.env server/index.js --local-feishu",

@@ -1,0 +1,18 @@
+<section class="settings" aria-labelledby="profile-title">
+  <div class="heading">
+    <div>
+      <h1 id="profile-title">我的电子名片</h1>
+      <p>填写个人资料后即可编辑名片。资料仅保存在当前浏览器。</p>
+    </div>
+  </div>
+  <form class="panel config" data-slot="card">
+    <section class="config-section">
+      <div class="config-grid">
+        <label class="control-row">姓名 <input name="name" required maxlength="80" autocomplete="name"></label>
+        <label class="control-row">邮箱 <input name="email" type="email" maxlength="160" autocomplete="email" placeholder="选填"></label>
+      </div>
+      <p class="error" role="alert"></p>
+    </section>
+    <section class="config-section"><button class="primary" type="submit">进入名片编辑器</button></section>
+  </form>
+</section>

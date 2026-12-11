@@ -51,7 +51,7 @@
   font-weight: 500;
   padding: 0 11px;
 }
-[data-slot="select-trigger"][data-size="xsmall"] { min-height: 29px; height: 29px; padding-inline: 7px; }
+[data-slot="select-trigger"][data-size="xsmall"] { min-height: 29px; height: 29px; padding-inline: 7px 11px; }
 [data-slot="select-trigger"][data-placeholder] { color: var(--fg-muted); }
 [data-slot="select-trigger"][data-state="open"] { background: var(--control-hover); }
 [data-slot="select-trigger"] span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

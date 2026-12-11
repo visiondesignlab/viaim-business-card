@@ -42,8 +42,8 @@ const statusOf = (id, text, blocking = false) => {
   element.hidden = !text;
 };
 
-async function downloadPng(path) {
-  const result = await api(path);
+async function downloadPng(path, request = api) {
+  const result = await request(path);
   const disposition = result.headers.get('Content-Disposition');
   const filename = disposition?.split("filename*=UTF-8''")[1];
   const url = URL.createObjectURL(await result.blob());
@@ -205,11 +205,19 @@ async function decodeQr(file) {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function editor(initial) {
+export function editor(initial, browser = null) {
+  const editorRequest = browser?.request ?? api;
+  const editorJson = async (...args) => (await editorRequest(...args)).json();
   localStorage.removeItem(signedOutKey);
   if (new URLSearchParams(location.search).get('login') === 'signed-out') history.replaceState(null, '', '/');
   mount('editor');
-  $('sign-out').hidden = false;
+  $('sign-out').hidden = Boolean(browser);
+  if (browser) {
+    document.querySelector('.heading p').textContent = '资料保存在当前浏览器，可导出国内版或海外版名片。';
+    document.querySelector('.sharing-panel').hidden = true;
+    $('sync').textContent = '编辑个人资料';
+    $('auto-office').textContent = '恢复默认地址';
+  }
   const form = $('details');
   let saved = initial;
   const drafts = cardDraft(initial.draftKey);
@@ -269,7 +277,7 @@ function editor(initial) {
 
 
   const phones = phoneControls($('phone-list'), $('add-phone'), $('phone-note'),
-    saved.fields, saved.effective, change);
+    saved.fields, saved.effective, change, Boolean(browser));
   const offices = officeControls($('office-list'), $('office-picker'), $('add-office'),
     $('auto-office'), $('office-note'), saved, change);
   motionControls(motion, stage);
@@ -293,14 +301,14 @@ function editor(initial) {
     const { profile, effective, checkedAt } = info;
     $('staff-name').textContent = profile.name || '未同步';
     $('staff-pinyin').textContent = effective.pinyinName || '未同步';
-    $('staff-email').textContent = profile.email || '飞书未返回';
+    $('staff-email').textContent = profile.email || (browser ? '未填写' : '飞书未返回');
     if (currentChineseTitle() === effective.chineseTitle) {
       setEnglishTitle(effective.englishTitle, effective.englishTitleEditable);
     } else {
       setEnglishTitle('正在匹配…', false);
     }
-    $('sync').title = '上次同步 ' + dateTime.format(checkedAt);
-    statusOf('directory-note', profile.title ? '' : '飞书未返回职位，可直接填写中文职位。');
+    if (!browser) $('sync').title = '上次同步 ' + dateTime.format(checkedAt);
+    statusOf('directory-note', browser || profile.title ? '' : '飞书未返回职位，可直接填写中文职位。');
   }
 
   function applySource(info, current = {}) {
@@ -341,7 +349,7 @@ function editor(initial) {
     if (!(phones.preview ?? saved.effective.phones).length) missing.push('联系电话');
     if (!(offices.values ?? saved.effective.offices).length) missing.push('办公地址');
     if (!qr) missing.push('二维码');
-    const requirement = urlRequirement() || (missing.length ? '下载和分享前，请补充' + missing.join('、').replace(/、([^、]+)$/, '和$1') + '。' : '');
+    const requirement = urlRequirement() || (missing.length ? (browser ? '下载前，请补充' : '下载和分享前，请补充') + missing.join('、').replace(/、([^、]+)$/, '和$1') + '。' : '');
     const enabled = !requirement && !dirty && !saving && !phones.invalid && !previewPending && !qrPending && dimensions && saved.ready[edition];
 
     $('export').disabled = !enabled || exporting;
@@ -368,7 +376,7 @@ function editor(initial) {
     const request = new AbortController();
     previewRequest = request;
     try {
-      const result = await api('/api/me/preview', {
+      const result = await editorRequest('/api/me/preview', {
         method: 'POST', body: { edition, fields: edits(true), scale: 4 }, signal: request.signal
       });
       const blob = await result.blob();
@@ -455,7 +463,7 @@ function editor(initial) {
         saveError = '';
         actions();
         try {
-          saved = await json('/api/me', { method: 'PUT', body: submitted });
+          saved = await editorJson('/api/me', { method: 'PUT', body: submitted });
           acknowledged = JSON.stringify(submitted);
           cachedLocally = drafts.persist(saved.fields);
           retryDelay = 1500;
@@ -484,7 +492,11 @@ function editor(initial) {
 
   $('sync').addEventListener('click', event => useButton(event.currentTarget, () => enqueue(async () => {
     statusOf('form-error', '');
-    const result = await json('/api/me/sync', { method: 'POST' });
+    if (browser) {
+      browser.editProfile();
+      return;
+    }
+    const result = await editorJson('/api/me/sync', { method: 'POST' });
     const current = edits();
     saved = result;
     acknowledged = JSON.stringify(saved.fields);
@@ -515,7 +527,7 @@ function editor(initial) {
     statusOf('form-error', '');
     try {
       await flushSave();
-      await downloadPng('/api/me/export/' + edition + '/' + scale);
+      await downloadPng('/api/me/export/' + edition + '/' + scale, editorRequest);
     } catch (error) {
       exportError = error.message;
       statusOf('form-error', error.message);
@@ -667,7 +679,7 @@ function editor(initial) {
     });
   }
 
-  setupSharing(() => edition, saved.publicSharing, flushSave);
+  if (!browser) setupSharing(() => edition, saved.publicSharing, flushSave);
   scheduleSave();
   refreshPreview();
 }
@@ -873,7 +885,7 @@ async function guest() {
   }
 }
 
-async function start() {
+export async function start() {
   if (location.pathname.startsWith('/s/')) {
     await guest();
     return;
@@ -909,20 +921,3 @@ async function start() {
     entry(config, error.status === 401 && !error.reauthorize ? '' : error.message, error.reauthorize);
   }
 }
-
-window.addEventListener('storage', event => {
-  if (event.key === signedOutKey && event.newValue && !$('sign-out').hidden) {
-    location.replace('/?login=signed-out');
-  }
-});
-window.addEventListener('pageshow', event => {
-  if (event.persisted && localStorage.getItem(signedOutKey) && !$('sign-out').hidden) {
-    location.replace('/?login=signed-out');
-  }
-});
-
-start().catch(error => {
-  app.classList.add('is-blocking');
-  app.textContent = error.message;
-  app.setAttribute('aria-busy', 'false');
-});
