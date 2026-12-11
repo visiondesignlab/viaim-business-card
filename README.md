@@ -4,11 +4,11 @@
 
 ## 公网名片与分享
 
-同事打开 [原 GitHub Pages 入口](https://visiondesignlab.github.io/viaim-business-card/)，会进入 [企业名片服务](https://viaim-business-card.neoedon-396.workers.dev/)。飞书授权后自动载入本人已授权的资料，可生成 PNG、创建公开或带提取码的分享、设置有效期和撤销链接。[手动填写版](https://visiondesignlab.github.io/viaim-business-card/manual/) 仍可读取同一浏览器内原有的本地资料。
+同事打开 [原 GitHub Pages 入口](https://visiondesignlab.github.io/viaim-business-card/)，会进入 [企业名片服务](https://cards.viaim.pages.dev/)。飞书授权后自动载入本人已授权的资料，可生成 PNG、创建公开或带提取码的分享、设置有效期和撤销链接。[手动填写版](https://visiondesignlab.github.io/viaim-business-card/manual/) 仍可读取同一浏览器内原有的本地资料。
 
-生产服务使用独立的 Cloudflare Worker 和 D1，名称均为 `viaim-business-card`。Worker 完成 OAuth、会话校验、资料和分享读写，浏览器负责 PNG 绘制。员工资料、凭据和名片快照加密保存在 D1。飞书登记的重定向 URL 为 `https://viaim-business-card.neoedon-396.workers.dev/auth/callback`。
+生产服务使用独立的 Cloudflare Worker 和 D1，名称均为 `viaim-business-card`。Worker 完成 OAuth、会话校验、资料和分享读写，浏览器负责 PNG 绘制。员工资料、凭据和名片快照加密保存在 D1。飞书登记的重定向 URL 为 `https://cards.viaim.pages.dev/auth/callback`。
 
-更新 Worker 前，使用有目标账户权限的 Wrangler 身份，运行 `npm ci`、`npm run build:worker` 和 `wrangler deploy --config cloud/wrangler.jsonc`。D1 初始结构见 `cloud/schema.sql`。Worker 的 Secrets 包含 `FEISHU_APP_ID`、`FEISHU_APP_SECRET`、`FEISHU_TENANT_KEY`、`FEISHU_USER_SCOPES`、`CARD_EMAIL_DOMAIN` 和独立的 32 字节 base64url `CARD_DATA_KEY`。恢复 D1 时需配套恢复原密钥。生产地址与 Worker 名称绑定，变更域名需同步更新飞书回调和 Pages 入口。
+更新 Worker 前，使用有目标账户权限的 Wrangler 身份，运行 `npm ci`、`npm run build:worker` 和 `wrangler deploy --config cloud/wrangler.jsonc`。D1 初始结构见 `cloud/schema.sql`。Worker 的 Secrets 包含 `FEISHU_APP_ID`、`FEISHU_APP_SECRET`、`FEISHU_TENANT_KEY`、`FEISHU_USER_SCOPES`、`CARD_EMAIL_DOMAIN` 和独立的 32 字节 base64url `CARD_DATA_KEY`。恢复 D1 时需配套恢复原密钥。品牌入口由 Cloudflare Pages 项目 `viaim` 的 `cards` 分支别名提供。生产环境和预览环境的 `CARD` 服务绑定均指向名片 Worker。入口代码为 `cloud/branded-pages/_worker.js`，修改后用 `wrangler pages deploy cloud/branded-pages --project-name viaim --branch cards` 发布，并以 `--branch main` 更新根地址跳转。变更域名需同步更新飞书回调和 GitHub Pages 入口。
 
 推送到 `main` 后，GitHub Actions 运行 `npm run build:pages`，发布入口及手动填写版。Worker 的发布独立进行。
 

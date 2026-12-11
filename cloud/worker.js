@@ -13,7 +13,8 @@ import offices from '../config.offices.json';
 import titles from '../config.job-titles.json';
 import assets from 'card:assets';
 
-const origin = 'https://viaim-business-card.neoedon-396.workers.dev';
+const origin = 'https://cards.viaim.pages.dev';
+const legacyOrigin = 'https://viaim-business-card.neoedon-396.workers.dev';
 const officesById = new Map(offices.offices.map((office) => [office.id, office]));
 const translations = new Map(Object.entries(titles).map(([zh, en]) => [titleKey(zh), en]));
 const hour = 3600000;
@@ -155,9 +156,12 @@ async function route(req, env) {
   const url = new URL(req.url),
     path = url.pathname,
     method = req.method;
-  if (url.origin !== origin) return new Response('Unknown host', { status: 421 });
+  if (url.origin !== origin && url.origin !== legacyOrigin) return new Response('Unknown host', { status: 421 });
   const read = method === 'GET' || method === 'HEAD';
-  if (!read && req.headers.get('Origin') !== origin) fail(403, '请从名片页面操作。');
+  if (read && url.origin === legacyOrigin && (path === '/' || path === '/auth/feishu' || /^\/s\/[\w-]{32}$/.test(path))) {
+    return redirect(origin + path + url.search);
+  }
+  if (!read && req.headers.get('Origin') !== url.origin) fail(403, '请从名片页面操作。');
   if (read) {
     const file = asset(path === '/' || /^\/s\/[\w-]{32}$/.test(path) ? '/index.html' : path);
     if (file) return file;
@@ -185,7 +189,7 @@ async function route(req, env) {
     emailDomain: (env.CARD_EMAIL_DOMAIN || 'viaim.ai').toLowerCase(),
     userScopes: env.FEISHU_USER_SCOPES,
     allowedOpenIds: new Set((env.FEISHU_ALLOWED_OPEN_IDS || '').split(',').filter(Boolean)),
-    redirectUri: origin + '/auth/callback'
+    redirectUri: url.origin + '/auth/callback'
   });
   const sessionId = hash(getCookie(req, staffCookie));
   if (path === '/auth/feishu' && read) {
