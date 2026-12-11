@@ -36,9 +36,10 @@ async function request(path, { token, body } = {}) {
       ...(token && { Authorization: 'Bearer ' + token })
     },
     body: body ? JSON.stringify(body) : undefined,
-    redirect: 'error',
+    redirect: 'manual',
     signal: AbortSignal.timeout(8000)
   });
+  if (response.status >= 300 && response.status < 400) throw new Error('Feishu returned an unexpected redirect');
   const result = await response.json();
   if (!response.ok || result.code !== 0) {
     const code = Number.isInteger(result.code) ? result.code : response.status;

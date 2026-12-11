@@ -1,0 +1,15 @@
+{
+  "name": "viaim-business-card",
+  "account_id": "3965f240830d69b74732b49919490c94",
+  "main": "../dist/worker/index.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "triggers": { "crons": ["17 3 * * *"] },
+  "d1_databases": [{
+    "binding": "DB", "database_name": "viaim-business-card",
+    "database_id": "59f9883d-f097-4c79-90bf-f197e3d9e7bf"
+  }]
+}

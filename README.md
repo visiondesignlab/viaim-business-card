@@ -2,11 +2,15 @@
 
 在企业飞书中授权登录后，工作台自动读取本人通讯录中已获授权的姓名、职位、企业邮箱、手机号和办公地区。员工可维护自己的名片，下载 @2×、@3×、@4× PNG，并创建有有效期的公开或加密链接。
 
-## GitHub Pages 网页版
+## 公网名片与分享
 
-打开 [在线名片编辑器](https://visiondesignlab.github.io/viaim-business-card/)，填写姓名和可选邮箱，再编辑职位、电话、办公地址和二维码。浏览器在本机绘制预览和 PNG，并在当前浏览器保存资料。飞书登录和可撤销的分享链接由下文的 Node.js 服务提供。
+同事打开 [原 GitHub Pages 入口](https://visiondesignlab.github.io/viaim-business-card/)，会进入 [企业名片服务](https://viaim-business-card.neoedon-396.workers.dev/)。飞书授权后自动载入本人已授权的资料，可生成 PNG、创建公开或带提取码的分享、设置有效期和撤销链接。[手动填写版](https://visiondesignlab.github.io/viaim-business-card/manual/) 仍可读取同一浏览器内原有的本地资料。
 
-推送到 `main` 后，GitHub Actions 运行 `npm ci` 和 `npm run build:pages`，发布 `dist/pages/`。
+生产服务使用独立的 Cloudflare Worker 和 D1，名称均为 `viaim-business-card`。Worker 完成 OAuth、会话校验、资料和分享读写，浏览器负责 PNG 绘制。员工资料、凭据和名片快照加密保存在 D1。飞书登记的重定向 URL 为 `https://viaim-business-card.neoedon-396.workers.dev/auth/callback`。
+
+更新 Worker 前，使用有目标账户权限的 Wrangler 身份，运行 `npm ci`、`npm run build:worker` 和 `wrangler deploy --config cloud/wrangler.jsonc`。D1 初始结构见 `cloud/schema.sql`。Worker 的 Secrets 包含 `FEISHU_APP_ID`、`FEISHU_APP_SECRET`、`FEISHU_TENANT_KEY`、`FEISHU_USER_SCOPES`、`CARD_EMAIL_DOMAIN` 和独立的 32 字节 base64url `CARD_DATA_KEY`。恢复 D1 时需配套恢复原密钥。生产地址与 Worker 名称绑定，变更域名需同步更新飞书回调和 Pages 入口。
+
+推送到 `main` 后，GitHub Actions 运行 `npm run build:pages`，发布入口及手动填写版。Worker 的发布独立进行。
 
 ## 本地演示
 

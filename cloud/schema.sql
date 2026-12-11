@@ -1,0 +1,17 @@
+CREATE TABLE IF NOT EXISTS employees (
+  owner TEXT PRIMARY KEY, profile TEXT NOT NULL, fields TEXT, checked INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY, owner TEXT NOT NULL, credentials TEXT NOT NULL, expires INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_owner ON sessions(owner);
+CREATE TABLE IF NOT EXISTS oauth (
+  state TEXT PRIMARY KEY, proof TEXT NOT NULL, verifier TEXT NOT NULL, expires INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS shares (
+  id TEXT PRIMARY KEY, owner TEXT NOT NULL, body TEXT NOT NULL, password_mac TEXT NOT NULL,
+  edition TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS shares_owner_expiry ON shares(owner, expires);
+CREATE TABLE IF NOT EXISTS attempts (id TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS login_errors (id INTEGER PRIMARY KEY, stage TEXT, reason TEXT, at INTEGER);

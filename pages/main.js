@@ -1,6 +1,7 @@
 import { editor } from '../public/app.js';
 import { cardData, defaults, normalizeFields, resolveFields, titleKey } from '../server/fields.js';
-import { cardFilename, drawCard, FORMATS } from '../shared/card-layout.js';
+import { cardRenderer } from '../public/browser-card.js';
+import { FORMATS } from '../shared/card-layout.js';
 import officeConfig from '../config.offices.json';
 import titles from '../config.job-titles.json';
 import profileForm from './profile.html';
@@ -39,22 +40,8 @@ function profileScreen(profile) {
   });
 }
 
-function createCanvas(width, height) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  return canvas;
-}
-
-async function image(filename) {
-  const asset = new Image();
-  asset.src = './assets/' + filename;
-  await asset.decode();
-  return asset;
-}
-
 function openEditor(profile) {
-  const artwork = Promise.all([image('viaim-logo.svg'), image('slogan.svg')]);
+  const render = cardRenderer(new URL('./assets/', document.baseURI));
   let fields = normalizeFields(read(fieldsKey) ?? defaults, officeIndex);
 
   function resolve(value) {
@@ -87,18 +74,7 @@ function openEditor(profile) {
     const effective = resolve(value);
     const card = compose(value, effective, edition);
     if (!preview && !card.canExport) throw new Error(card.exportIssue);
-    const canvas = await drawCard(card, scale, {
-      createCanvas, artwork, fontFamilies: '"OPPO Sans", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", Arial, sans-serif'
-    });
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error('浏览器未能生成 PNG，请重试。');
-    return new Response(blob, { headers: {
-      'Content-Type': 'image/png',
-      'X-Card-Width': canvas.width, 'X-Card-Height': canvas.height, 'X-Card-Scale': scale,
-      'X-English-Title': encodeURIComponent(effective.englishTitle),
-      'X-English-Title-Editable': String(effective.englishTitleEditable),
-      'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(cardFilename(card.name, edition, scale))
-    } });
+    return render({card, edition, scale, englishTitle: effective.englishTitle, editable: effective.englishTitleEditable});
   }
 
   editor(data(), { request, editProfile: () => location.assign('?profile') });

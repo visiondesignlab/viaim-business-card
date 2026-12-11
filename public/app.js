@@ -5,6 +5,9 @@ import { motionControls, officeControls, phoneControls } from './controls.js';
 import { cardDraft } from './draft.js';
 import { mountLineIcons } from './icons.js';
 
+import { cardRenderer } from './browser-card.js';
+const renderCloudCard = cardRenderer(new URL('/assets/', location.origin));
+
 const $ = id => document.getElementById(id);
 const app = $('app');
 const formatLabel = { domestic: '国内版', international: '海外版' };
@@ -31,6 +34,7 @@ async function api(path, { body, headers, ...init } = {}) {
       reauthorize: typeof error.reauthorize === 'string' && error.reauthorize.startsWith('/auth/feishu') ? error.reauthorize : ''
     });
   }
+  if (response.headers.get('X-Card-Render') === 'canvas') return renderCloudCard(await response.json());
   return response;
 }
 
@@ -831,7 +835,9 @@ async function guest() {
   const form = $('unlock-form');
   const image = $('guest-image');
   const download = $('download-guest');
-  function unlock(downloadable) {
+  async function unlock(downloadable) {
+    const response = await api(path + '/image');
+    const url = URL.createObjectURL(await response.blob());
     $('locked').hidden = true;
     $('unlocked').hidden = false;
     download.hidden = false;
@@ -839,11 +845,12 @@ async function guest() {
     statusOf('guest-download-note', downloadable === undefined
       ? '此链接由旧版生成，请联系分享者在新版重新创建链接以下载高清名片。'
       : downloadable === false ? '这张名片的资料未填完整，暂不可下载。' : '', true);
-    image.src = path + '/image';
+    image.src = url;
+    window.addEventListener('pagehide', () => URL.revokeObjectURL(url), {once: true});
   }
   function unlockFromResponse(response) {
     const allowed = response.headers.get('X-Card-Downloadable');
-    unlock(allowed === null ? undefined : allowed === 'true');
+    return unlock(allowed === null ? undefined : allowed === 'true');
   }
   download.addEventListener('click', () => useButton(download, async () => {
     statusOf('guest-download-note', '');
@@ -863,20 +870,20 @@ async function guest() {
     useButton(form.querySelector('button'), async () => {
       const response = await api(path + '/access', { method: 'POST', body: { password } });
       form.reset();
-      unlockFromResponse(response);
+      await unlockFromResponse(response);
     }, error => statusOf('unlock-error', error.message));
   });
   try {
     const access = await json(path + '/access');
     if (access.unlocked) {
-      unlock(access.downloadable);
+      await unlock(access.downloadable);
     } else {
       const password = new URLSearchParams(location.hash.slice(1)).get('pwd');
       if (!password || password.length < 10 || password.length > 72) {
         $('locked').hidden = false;
         return;
       }
-      unlockFromResponse(await api(path + '/access', { method: 'POST', body: { password } }));
+      await unlockFromResponse(await api(path + '/access', { method: 'POST', body: { password } }));
     }
   } catch (error) {
     $('locked').hidden = false;
