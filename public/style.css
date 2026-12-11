@@ -1,7 +1,7 @@
 :root {
   color-scheme: light;
-  --pane-width: env(viewport-segment-width 0 0, 100dvw);
-  --pane-height: env(viewport-segment-height 0 0, 100dvh);
+  --pane-width: 100dvw;
+  --pane-height: 100dvh;
   --page-gutter: 26px;
   --page-left: max(var(--page-gutter), env(safe-area-inset-left, 0px));
   --page-right: max(var(--page-gutter), env(safe-area-inset-right, 0px));
@@ -290,14 +290,18 @@ main {
 .share-list .quiet { min-height: 28px; padding-inline: 5px; }
 dialog { border: 1px solid var(--line); border-radius: var(--radius-card); padding: 17px; color: var(--fg); background: var(--surface); box-shadow: 0 10px 30px rgb(0 0 0 / 12%); }
 #share-dialog {
-  --share-inset: max(12px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), calc((var(--pane-width) - 435px) / 2));
-  inset: env(safe-area-inset-top, 0px) auto calc(100dvh - var(--pane-height) + env(safe-area-inset-bottom, 0px)) var(--share-inset);
-  margin: auto 0;
-  width: calc(var(--pane-width) - 2 * var(--share-inset));
-  max-height: calc(var(--pane-height) - max(24px, env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)));
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  --share-gutter: max(12px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  width: min(435px, calc(100% - 2 * var(--share-gutter)));
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - max(12px, env(safe-area-inset-top, 0px)) - max(12px, env(safe-area-inset-bottom, 0px)));
+  overscroll-behavior: contain;
   overflow: auto;
 }
 dialog::backdrop { background: var(--overlay); backdrop-filter: blur(6px); }
+#share-dialog::backdrop { backdrop-filter: none; }
 dialog form, #share-result, .guest-panel form { display: grid; gap: 12px; }
 dialog label, .guest-panel label { display: grid; gap: 5px; font-size: var(--type-field); font-weight: 560; }
 dialog .dialog-close {
@@ -375,10 +379,13 @@ body:has(.guest-card:not([hidden])) .topbar { position: sticky; top: 0; z-index:
   :root { --page-gutter: 12px; }
 }
 @media (horizontal-viewport-segments: 2) {
-  :root { --page-gutter: 12px; }
+  :root { --pane-width: env(viewport-segment-width 0 0, 100dvw); --page-gutter: 12px; }
+  #share-dialog { right: calc(100% - var(--pane-width)); width: min(435px, calc(var(--pane-width) - 2 * var(--share-gutter))); }
   main, .topbar-inner { margin-inline-start: 0; }
 }
 @media (vertical-viewport-segments: 2) {
+  :root { --pane-height: env(viewport-segment-height 0 0, 100dvh); }
+  #share-dialog { bottom: calc(100% - var(--pane-height)); max-height: calc(var(--pane-height) - 24px); }
   body { display: grid; block-size: var(--pane-height); grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
   main { overflow-y: auto; }
 }

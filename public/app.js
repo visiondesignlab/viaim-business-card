@@ -16,6 +16,7 @@ const textFields = ['englishName', 'chineseTitle'];
 const signedOutKey = 'viaim-card-signed-out';
 
 function mount(name) {
+  $('share-dialog-root').replaceChildren();
   app.replaceChildren($(name + '-view').content.cloneNode(true));
   mountLineIcons(app);
   app.setAttribute('aria-busy', 'false');
@@ -705,6 +706,9 @@ async function copy(input) {
 }
 
 function setupSharing(currentEdition, publicSharing, flushSave) {
+  const root = $('share-dialog-root');
+  root.append($('share-dialog-view').content.cloneNode(true));
+  mountLineIcons(root);
   const dialog = $('share-dialog');
   const form = $('share-form');
   const visibility = form.elements.visibility;
