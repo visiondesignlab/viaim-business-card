@@ -1,0 +1,33 @@
+{
+  "name": "viaim-business-card",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "demo": "node --env-file-if-exists=.env server/index.js --demo",
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "build": "esbuild public/app.js --bundle --format=esm --outfile=public/generated/app.js --minify --define:process.env.NODE_ENV=\\\"production\\\"",
+    "predemo": "npm run build",
+    "prestart": "npm run build",
+    "feishu:local": "node --env-file-if-exists=.env server/index.js --local-feishu",
+    "prefeishu:local": "npm run build"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "@radix-ui/react-select": "^2.4.4",
+    "express": "^5.3.0",
+    "jsqr": "^1.4.0",
+    "kubai-icons": "0.23.1",
+    "libphonenumber-js": "^1.13.18",
+    "lucide-react": "^1.89.0",
+    "pinyin-pro": "^3.29.5",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

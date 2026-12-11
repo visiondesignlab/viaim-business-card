@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex, nofollow">
+  <title>电子名片 · viaim</title>
+  <link rel="stylesheet" href="/cards-ui.css">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/vendor/jsqr.js" defer></script>
+  <script type="module" src="/generated/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="product">
+        <img class="brand" src="/assets/viaim-logo.svg" width="471" height="128" alt="viaim">
+        <span class="product-divider"></span>
+        <span>电子名片</span>
+      </div>
+      <div class="top-actions">
+        <span id="demo-indicator" class="demo-indicator" hidden>本地演示</span>
+        <button id="sign-out" class="quiet" type="button" hidden>退出登录</button>
+        <button id="download-guest" class="primary" type="button" aria-describedby="guest-download-note" hidden><span data-line-icon="Download"></span> 下载名片</button>
+      </div>
+    </div>
+  </header>
+  <main id="app" aria-busy="true"><p class="loading" role="status">正在加载…</p></main>
+
+  <template id="entry-view">
+    <section class="entry">
+      <div class="entry-copy">
+        <h1>我的电子名片</h1>
+        <p id="entry-detail">使用公司的飞书账号授权，登录后自动填入员工资料。</p>
+        <a id="feishu-login" class="button primary" href="/auth/feishu">使用飞书账号登录 <span data-line-icon="ExternalLink"></span></a>
+        <button id="local-feishu-login" class="primary" type="button" hidden>前往飞书授权</button>
+        <div id="local-feishu-challenge" class="feishu-challenge" hidden>
+          <div class="local-auth-actions">
+            <a id="local-feishu-link" class="button secondary" target="_blank" rel="noopener noreferrer" hidden>打开飞书授权页 <span data-line-icon="ExternalLink"></span></a>
+          </div>
+          <p id="local-feishu-status" class="muted" role="status"></p>
+        </div>
+        <button id="demo-login" class="primary" type="button" hidden>进入本地演示 <span aria-hidden="true">→</span></button>
+        <p id="entry-status" class="muted" role="status" hidden></p>
+        <p id="entry-error" class="error" role="alert"></p>
+      </div>
+      <div class="entry-art" aria-hidden="true">
+        <div class="silhouette">
+          <div class="silhouette-paper"><img class="brand" src="/assets/viaim-logo.svg" width="471" height="128" alt=""><b></b><b></b><b></b><i></i></div>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <template id="editor-view">
+    <div class="heading">
+      <div>
+        <h1>我的电子名片</h1>
+        <p>同步飞书资料，预览并导出国内版或海外版名片。</p>
+      </div>
+      <button id="sync" class="secondary" type="button"><span data-line-icon="RotateCw"></span> 同步飞书</button>
+    </div>
+
+    <section class="settings" aria-labelledby="details-heading">
+      <div class="section-header config-heading">
+        <h2 id="details-heading">名片配置</h2>
+        <div class="heading-actions config-actions">
+          <div class="history-actions" role="group" aria-label="草稿操作">
+            <button id="reset-card" class="quiet compact" type="button"><span data-line-icon="RotateCcw"></span> 初始化</button>
+            <button id="undo-card" class="quiet compact" type="button" disabled><span data-line-icon="Undo2"></span> 撤销</button>
+            <button id="redo-card" class="quiet compact" type="button" disabled><span data-line-icon="Redo2"></span> 重做</button>
+          </div>
+          <span id="save-status" class="muted" role="status">已保存</span>
+        </div>
+      </div>
+      <form id="details" class="panel config" data-slot="card" autocomplete="off">
+        <section class="config-section" aria-labelledby="identity-heading">
+          <h3 id="identity-heading">员工资料</h3>
+          <div class="config-grid">
+            <label class="control-row">姓名 <output id="staff-name"></output></label>
+            <label class="control-row">姓名拼音 <output id="staff-pinyin"></output></label>
+            <label class="control-row">英文姓名 <input name="englishName" maxlength="80" placeholder="填写英文姓名"></label>
+            <label class="control-row">中文职位 <input name="chineseTitle" maxlength="140" placeholder="填写中文职位"></label>
+            <label class="control-row">英文职位
+              <output id="staff-title-en" aria-live="polite"></output>
+              <input id="manual-english-title" aria-label="英文职位" maxlength="140" placeholder="词库暂无匹配，请填写" hidden>
+            </label>
+            <label class="control-row">企业邮箱 <output id="staff-email"></output></label>
+          </div>
+          <p id="directory-note" class="field-note muted" role="status" hidden></p>
+        </section>
+
+        <div class="config-columns">
+          <section class="config-section" aria-labelledby="phone-heading">
+            <div class="section-header">
+              <h3 id="phone-heading">联系电话</h3>
+              <button id="add-phone" class="secondary compact" type="button"><span data-line-icon="Plus"></span> 添加电话</button>
+            </div>
+            <ul id="phone-list" class="control-list" aria-label="电话号码"></ul>
+            <p id="phone-note" class="field-note muted" hidden></p>
+          </section>
+
+          <section class="config-section" aria-labelledby="office-heading">
+            <div class="section-header">
+              <h3 id="office-heading">办公地址</h3>
+              <button id="auto-office" class="quiet compact" type="button">按飞书匹配</button>
+            </div>
+            <ul id="office-list" class="control-list" aria-label="名片中的办公地址顺序"></ul>
+            <div class="office-add">
+              <div id="office-picker" class="office-picker"></div>
+              <button id="add-office" class="secondary compact" type="button" disabled><span data-line-icon="Plus"></span> 添加</button>
+            </div>
+            <p id="office-note" class="field-note muted"></p>
+          </section>
+        </div>
+
+        <div class="qr-config">
+          <section class="config-section" aria-labelledby="qr-heading">
+            <div class="section-header">
+              <h3 id="qr-heading">二维码</h3>
+              <button id="remove-qr" class="quiet compact" type="button" hidden>移除</button>
+            </div>
+            <div class="qr-source-row">
+              <fieldset class="segments" data-slot="segmented" aria-label="二维码来源">
+                <label><input type="radio" name="qr-source" value="wechat" checked><span>微信个人二维码</span></label>
+                <label><input type="radio" name="qr-source" value="url"><span>网址</span></label>
+              </fieldset>
+              <div class="url-presets" role="group" aria-label="预设网址">
+                <button class="secondary compact" type="button" data-qr-preset="https://viaim.cn/">https://viaim.cn/</button>
+                <button class="secondary compact" type="button" data-qr-preset="https://www.viaim.ai/">https://www.viaim.ai/</button>
+              </div>
+            </div>
+            <div id="wechat-controls">
+              <input hidden id="qr-file" type="file" accept="image/png,image/jpeg,image/webp">
+              <button id="upload-qr" class="upload" type="button">
+                <span data-line-icon="Upload"></span><strong id="qr-label">上传微信个人二维码</strong>
+                <small>PNG、JPG、WebP</small>
+              </button>
+            </div>
+            <div id="url-controls" hidden>
+              <div class="url-controls">
+                <label for="qr-url" class="sr-only">二维码网址</label>
+                <input id="qr-url" aria-describedby="qr-status" type="text" inputmode="url" placeholder="example.com" maxlength="256" autocomplete="off" autocapitalize="none" spellcheck="false">
+                <button id="apply-url" class="secondary compact" type="button"><span data-line-icon="ScanQr"></span> 生成二维码</button>
+              </div>
+            </div>
+            <p id="qr-status" class="field-note muted" role="status"></p>
+          </section>
+
+        </div>
+        <p id="form-error" role="alert" class="error"></p>
+      </form>
+    </section>
+
+    <section class="preview-panel" aria-label="名片预览">
+      <div class="preview-header">
+        <fieldset class="segments" data-slot="segmented" aria-label="名片版本">
+          <label><input type="radio" name="edition" value="domestic" checked><span>国内版</span></label>
+          <label><input type="radio" name="edition" value="international"><span>海外版</span></label>
+        </fieldset>
+        <fieldset class="segments background-picker" data-slot="segmented" aria-label="预览背景">
+          <label><input type="radio" name="backdrop" value="dots" checked><span class="swatch swatch-dots" aria-hidden="true"></span><span class="sr-only">浅色网点</span></label>
+          <label><input type="radio" name="backdrop" value="white"><span class="swatch swatch-white" aria-hidden="true"></span><span class="sr-only">纯白</span></label>
+          <label><input type="radio" name="backdrop" value="warm"><span class="swatch swatch-warm" aria-hidden="true"></span><span class="sr-only">暖米色</span></label>
+          <label><input type="radio" name="backdrop" value="blue"><span class="swatch swatch-blue" aria-hidden="true"></span><span class="sr-only">浅蓝</span></label>
+          <label><input type="radio" name="backdrop" value="charcoal"><span class="swatch swatch-charcoal" aria-hidden="true"></span><span class="sr-only">炭灰</span></label>
+        </fieldset>
+        <div class="download-controls" role="group" aria-label="预览与下载">
+          <div id="export-scale" class="export-scale"></div>
+          <button id="open-fullscreen" class="secondary" type="button" disabled>
+            <span data-line-icon="Expand"></span> 全屏预览
+          </button>
+          <button id="export" class="primary" type="button" aria-describedby="export-note" disabled><span data-line-icon="Download"></span> 下载 PNG</button>
+        </div>
+      </div>
+      <div class="preview-stage panel" data-slot="card" id="preview-stage" data-backdrop="dots" aria-busy="true">
+        <p id="preview-loading" class="loading" role="status">正在生成预览…</p>
+        <div id="preview-motion" class="preview-motion" hidden>
+          <img id="preview" class="card-image" alt="电子名片预览">
+        </div>
+      </div>
+      <div class="preview-footer">
+        <span id="export-dimensions" class="muted">PNG</span>
+        <button id="enable-tilt" class="quiet compact" type="button" hidden>开启倾斜预览</button>
+        <p id="tilt-status" class="muted" role="status" hidden></p>
+        <p id="export-note" class="muted" role="status" hidden></p>
+      </div>
+    </section>
+
+    <section class="panel sharing-panel" data-slot="card" aria-labelledby="sharing-heading">
+      <div class="section-header">
+        <div><h2 id="sharing-heading">对外分享</h2><p class="muted">持分享链接可查看。链接可随时撤销。</p></div>
+        <button id="create-share" class="secondary" type="button" aria-describedby="share-requirements" disabled><span data-line-icon="Link"></span> 创建链接</button>
+      </div>
+      <p id="share-requirements" class="field-note muted" hidden></p>
+      <ul id="share-list" class="share-list" aria-label="已创建的链接" hidden></ul>
+      <p id="share-status" class="field-note" role="status" hidden></p>
+    </section>
+
+    <dialog id="fullscreen-preview" class="fullscreen-preview" aria-labelledby="fullscreen-title">
+      <div class="fullscreen-shell">
+        <h2 id="fullscreen-title" class="sr-only">全屏预览</h2>
+        <div class="fullscreen-stage">
+          <img id="fullscreen-card" class="card-image" alt="名片大图">
+        </div>
+        <div class="fullscreen-actions">
+          <p id="fullscreen-note" class="fullscreen-note" role="status" hidden></p>
+          <div class="fullscreen-buttons">
+            <button id="close-fullscreen" class="secondary" type="button" autofocus>退出预览</button>
+            <button id="download-fullscreen" class="primary" type="button" aria-describedby="fullscreen-note" disabled><span data-line-icon="Download"></span> 下载 PNG</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="share-dialog" aria-labelledby="dialog-title">
+      <form id="share-form">
+        <div class="section-header">
+          <h2 id="dialog-title">创建分享链接</h2>
+          <button id="close-dialog" class="quiet dialog-close" type="button" aria-label="关闭">×</button>
+        </div>
+        <p id="share-edition" class="muted"></p>
+        <fieldset id="share-visibility-field" class="segments" data-slot="segmented" aria-label="访问方式">
+          <label><input type="radio" name="visibility" value="public" checked><span>公开访问</span></label>
+          <label><input type="radio" name="visibility" value="encrypted"><span>加密链接</span></label>
+        </fieldset>
+        <label id="share-password-field" hidden>访问密码
+          <span class="password-row">
+            <input id="share-password" name="password" type="text" minlength="10" maxlength="72" autocomplete="off" spellcheck="false">
+            <button id="generate-password" class="secondary" type="button">重新生成</button>
+          </span>
+        </label>
+        <div class="share-expiry"><span>有效期</span><div id="share-days"></div></div>
+        <p id="share-error" class="error" role="alert"></p>
+        <button id="confirm-share" class="primary" type="submit">创建链接</button>
+      </form>
+      <div id="share-result" hidden>
+        <div class="section-header">
+          <h2 id="share-result-title">链接已创建</h2>
+          <button id="close-result" class="quiet dialog-close" type="button" aria-label="关闭">×</button>
+        </div>
+        <label>名片链接
+          <span class="password-row">
+            <input id="generated-link" type="text" readonly>
+            <button id="copy-link" class="secondary" type="button"><span data-line-icon="Copy"></span> 复制分享链接</button>
+          </span>
+        </label>
+        <p id="copy-status" class="field-note muted" role="status"></p>
+      </div>
+    </dialog>
+  </template>
+
+  <template id="guest-view">
+    <section id="locked" class="panel guest-panel" hidden>
+      <span class="guest-icon" aria-hidden="true"></span>
+      <h1>查看电子名片</h1>
+      <form id="unlock-form">
+        <label>访问密码<input id="unlock-password" type="password" required maxlength="72" autocomplete="off" placeholder="输入分享者提供的密码"></label>
+        <p id="unlock-error" class="error" role="alert"></p>
+        <button class="primary" type="submit">查看名片</button>
+      </form>
+    </section>
+    <section id="unlocked" class="guest-card" hidden>
+      <h1 class="sr-only">viaim 电子名片</h1>
+      <div class="guest-stage">
+        <img id="guest-image" class="card-image" alt="分享的 viaim 电子名片">
+      </div>
+      <p id="guest-download-note" class="field-note" role="status" hidden></p>
+    </section>
+  </template>
+</body>
+</html>
